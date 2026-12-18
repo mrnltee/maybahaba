@@ -477,8 +477,9 @@ They must instead be present **on the machine running the build**. Since
 there is nothing extra to do, as long as `.env.local` is populated before
 you run the deploy.
 
-If you later move the build into CI, set them as ordinary build-time
-environment variables in the CI job, not as Worker secrets.
+The automatic deploys (step 4) build in Cloudflare Workers Builds, so there
+these two values are set as **build variables** (the Worker's
+**Settings → Builds → Variables and secrets**), not as Worker secrets.
 
 (This is also why the publishable key being visible in the browser is
 fine: it is *designed* to be public, and is restricted by row-level
@@ -486,6 +487,21 @@ security. The secret key is the one that must never reach the client — it
 bypasses RLS entirely.)
 
 ### 4. Deploy the Worker
+
+Deploys are automatic. The `maybahaba` Worker is connected to this
+repository with Cloudflare Workers Builds, so every merge to `main` builds
+and deploys it. The settings live in the Cloudflare dashboard, under the
+Worker's **Settings → Builds**:
+
+- Build command: `npx opennextjs-cloudflare build`
+- Deploy command: `npx opennextjs-cloudflare deploy`
+- Build variables: `NEXT_PUBLIC_SUPABASE_URL` and
+  `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (see step 3)
+
+The runtime secrets from step 2 stay under **Settings → Variables and
+Secrets**. Each build's log is on the Worker's **Deployments** tab.
+
+To build and deploy by hand from your own machine instead:
 
 ```bash
 npm run preview   # same bundle, locally in workerd — catches what `next dev` can't
