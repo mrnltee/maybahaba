@@ -27,9 +27,11 @@ jobs:
 
       - run: npm ci
 
+      # Next generates LayoutProps and the route types into .next/types.
+      # Without this step tsc runs before they exist and fails on layout.tsx.
       - name: Typecheck
         if: ${{ !cancelled() }}
-        run: npx tsc --noEmit
+        run: npx next typegen && npx tsc --noEmit
 
       - name: Test
         if: ${{ !cancelled() }}
