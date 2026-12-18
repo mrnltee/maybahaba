@@ -13,6 +13,7 @@ import { useDeviceLocation } from "@/hooks/useDeviceLocation";
 import { NEARBY_RADIUS_METERS } from "@/lib/config/freshness";
 import { METRO_MANILA_CENTER, distanceMeters } from "@/lib/geo";
 import { isAreaSearch, type AreaSearchResult, type FloodReport, type LocationResult, type NearbySearchResult } from "@/lib/types";
+import { TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -167,9 +168,9 @@ export function HomeClient({ isUsingMockData }: { isUsingMockData: boolean }) {
     <>
       <Header onReportClick={() => openReportModal(null)} />
 
-      <main id="main-content" className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-10 sm:px-6 sm:py-16">
+      <main id="main-content" className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-8 sm:px-6 sm:py-14">
         {isUsingMockData && (
-          <p className="mb-6 rounded-lg border border-(--color-border) bg-(--color-surface) px-4 py-2 text-center text-xs text-(--color-ink-faint)">
+          <p className="mb-6 self-center rounded-full bg-(--color-neutral-status-bg) px-3 py-1 text-center text-xs text-(--color-ink-muted)">
             Running on local demo data — no database is connected yet. See README for Supabase setup.
           </p>
         )}
@@ -201,8 +202,14 @@ export function HomeClient({ isUsingMockData }: { isUsingMockData: boolean }) {
           {loading && <ResultSkeleton />}
 
           {!loading && error && (
-            <div role="alert" className="rounded-2xl border border-(--color-danger) bg-(--color-danger-bg) p-6 text-center">
-              <p className="text-sm font-medium text-(--color-danger)">{error}</p>
+            /* A plain box with a small coloured icon: the words carry the
+               message, so the whole box does not need to shout in red. */
+            <div
+              role="alert"
+              className="flex items-start gap-3 rounded-2xl border border-(--color-border) bg-(--color-surface) p-5"
+            >
+              <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-(--color-danger)" aria-hidden="true" />
+              <p className="text-sm font-medium text-(--color-ink)">{error}</p>
             </div>
           )}
 
@@ -240,6 +247,12 @@ export function HomeClient({ isUsingMockData }: { isUsingMockData: boolean }) {
                   setMapOpen((v) => (v ? null : { source: "result-card" }))
                 }
                 onReportUpdated={handleReportUpdated}
+                onReportHere={() =>
+                  openReportModal({
+                    latitude: selectedLocation.latitude,
+                    longitude: selectedLocation.longitude,
+                  })
+                }
                 radiusMeters={radiusMeters}
                 distanceFromDevice={
                   device.location

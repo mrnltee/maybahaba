@@ -144,7 +144,7 @@ export function SearchBox({
           }}
           onFocus={() => !queryTooShort && results.length > 0 && setOpen(true)}
           onKeyDown={handleKeyDown}
-          className="w-full rounded-2xl border border-(--color-border-strong) bg-(--color-surface) py-4 pl-12 pr-12 text-base text-(--color-ink) placeholder:text-(--color-ink-faint) shadow-sm focus:border-(--color-brand) focus-visible:outline-3 focus-visible:outline-(--color-brand)"
+          className="w-full rounded-2xl border border-(--color-border-strong) bg-(--color-surface) py-4 pl-12 pr-12 text-base text-(--color-ink) placeholder:text-(--color-ink-faint) shadow-sm focus:border-(--color-brand) focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-(--color-brand)"
         />
         {loading && !queryTooShort && (
           <Loader2

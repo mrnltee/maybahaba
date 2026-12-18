@@ -69,7 +69,7 @@ export function FollowUpFlow({
     void submit(prompt.noOutcome.depth);
   }
 
-  const text = compact ? "text-[11px]" : "text-xs";
+  const text = compact ? "text-[11px]" : "text-sm";
   const buttonBase = compact
     ? "inline-flex min-h-9 items-center rounded-full border px-3 py-1.5 text-[11px] font-semibold"
     : "inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-xs font-semibold";

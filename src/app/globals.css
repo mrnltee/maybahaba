@@ -43,6 +43,13 @@
   --color-neutral-status: #55606a;
   --color-neutral-status-bg: #eef0f1;
 
+  /* Hatching means "we don't know the current condition": no report, or
+     one too old to trust. It is the standard chart convention for missing
+     data, and it keeps "nobody reported" visibly different from "someone
+     reported no flood" (solid, empty). Always paired with words. */
+  --color-hatch-bg: #f1f2f2;
+  --color-hatch-line: #a3a9ae;
+
   --radius-md: 0.625rem;
   --radius-lg: 1rem;
 }
@@ -66,6 +73,8 @@
   --color-danger-bg: var(--color-danger-bg);
   --color-neutral-status: var(--color-neutral-status);
   --color-neutral-status-bg: var(--color-neutral-status-bg);
+  --color-hatch-bg: var(--color-hatch-bg);
+  --color-hatch-line: var(--color-hatch-line);
   /*
    * System font stack — deliberately not next/font/google. That loader
    * needs a build-time network fetch to fonts.googleapis.com, which fails
@@ -91,11 +100,12 @@ body {
   border-color: var(--color-border);
 }
 
-/* Visible focus state everywhere (spec section 28) — never suppressed. */
+/* Visible focus state everywhere (spec section 28) — never suppressed.
+   No border-radius here: the outline follows each element's own radius,
+   and forcing 4px squared off every rounded field and button on focus. */
 :focus-visible {
   outline: 3px solid var(--color-brand);
   outline-offset: 2px;
-  border-radius: 4px;
 }
 
 .skip-link {
@@ -116,6 +126,26 @@ body {
 .leaflet-container {
   font-family: inherit;
   z-index: 0;
+}
+
+/* No data: grey diagonal lines on a pale ground. */
+.mbb-hatch {
+  background-color: var(--color-hatch-bg);
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--color-hatch-line) 0 1.5px,
+    transparent 1.5px 6px
+  );
+}
+
+/* Old data: the same lines laid over a depth colour, so the reading is
+   still visible but no longer solid. Set the colour with background-color. */
+.mbb-hatch-over {
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgb(255 255 255 / 0.65) 0 2px,
+    transparent 2px 6px
+  );
 }
 
 @keyframes pulse-soft {

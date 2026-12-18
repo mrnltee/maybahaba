@@ -91,7 +91,7 @@ export function AccuracyControls({ report, compact = false, onVoted }: AccuracyC
     return (
       <p
         aria-live="polite"
-        className={`flex items-center gap-1.5 text-(--color-ink-muted) ${compact ? "text-[11px]" : "text-xs"}`}
+        className={`flex items-center gap-1.5 text-(--color-ink-muted) ${compact ? "text-[11px]" : "text-sm"}`}
       >
         <Check className={compact ? "h-3 w-3" : "h-3.5 w-3.5"} aria-hidden="true" />
         {state === "already" ? (message ?? "Nakapag-confirm ka na.") : "Salamat! Naitala ang sagot mo."}
@@ -104,7 +104,7 @@ export function AccuracyControls({ report, compact = false, onVoted }: AccuracyC
       <div className="flex flex-wrap items-center gap-2">
         <span
           id={`accuracy-${report.id}`}
-          className={`text-(--color-ink-muted) ${compact ? "text-[11px]" : "text-xs"}`}
+          className={`text-(--color-ink-muted) ${compact ? "text-[11px]" : "text-sm"}`}
         >
           Tama ba ang report na ito?
         </span>
@@ -133,7 +133,7 @@ export function AccuracyControls({ report, compact = false, onVoted }: AccuracyC
       </div>
 
       {state === "error" && message && (
-        <p role="alert" className={`text-(--color-danger) ${compact ? "text-[11px]" : "text-xs"}`}>
+        <p role="alert" className={`text-(--color-danger) ${compact ? "text-[11px]" : "text-sm"}`}>
           {message}
         </p>
       )}

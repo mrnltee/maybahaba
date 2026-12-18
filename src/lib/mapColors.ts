@@ -42,12 +42,29 @@ export function isDisputed(report: {
   return report.status === "FLAGGED" || report.inaccurateCount > report.accurateCount;
 }
 
-export const MAP_LEGEND: { color: string; label: string }[] = [
-  { color: "#1a7a4c", label: "Walang recent na report ng baha" },
+/**
+ * Map legend. `hatched` entries draw the swatch with the old-report
+ * hatching (see .mbb-hatch-over in globals.css).
+ *
+ * Green is "someone reported no flood", never "no report": a place with
+ * no report has no pin at all, and the note under the legend says so.
+ * The old label here read "Walang recent na report ng baha", which made
+ * green look like it meant missing data.
+ */
+export const MAP_LEGEND: { color: string; label: string; hatched?: boolean }[] = [
+  { color: "#1a7a4c", label: "Iniulat na walang baha" },
   { color: "#c9a227", label: "Mababaw na baha (gutter deep)" },
   { color: "#d97a1f", label: "Katamtamang baha (bukong-bukong–binti)" },
   { color: "#c1401f", label: "Malalim na baha (tuhod pataas)" },
   { color: "#6b1414", label: "Hindi madaanan" },
   { color: "#4a7c8c", label: "Humupa na (kamakailan lang may baha)" },
   { color: DISPUTED_MAP_COLOR, label: "Di-beripikado / may duda" },
+  { color: "#d97a1f", label: "Luma na ang report (mahigit 3 oras)", hatched: true },
 ];
+
+/** CSS background for a marker: solid when current, hatched over when old. */
+export function markerBackground(color: string, old: boolean): string {
+  return old
+    ? `repeating-linear-gradient(135deg, rgba(255,255,255,0.65) 0 2px, transparent 2px 5px), ${color}`
+    : color;
+}
