@@ -51,7 +51,7 @@ export function RainfallPanel({
   return (
     <section
       aria-labelledby="rainfall-heading"
-      className="mt-4 rounded-xl border border-(--color-border) bg-(--color-surface) p-4"
+      className="mt-4 rounded-2xl border border-(--color-border) bg-(--color-surface) p-5"
     >
       <h2
         id="rainfall-heading"
@@ -71,7 +71,9 @@ export function RainfallPanel({
           </p>
         </>
       ) : (
-        <p className="mt-2 text-sm text-(--color-ink-muted)">
+        /* Missing data gets the same hatched mark as everywhere else. */
+        <p className="mt-2 flex items-start gap-2 text-sm text-(--color-ink-muted)">
+          <span className="mbb-hatch mt-0.5 h-4 w-4 shrink-0 rounded-sm" aria-hidden="true" />
           Walang datos ng ulan para sa lugar na ito ngayon.
         </p>
       )}

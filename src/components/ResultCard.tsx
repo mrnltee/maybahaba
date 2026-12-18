@@ -2,11 +2,13 @@
 
 import { ConfidenceBadge } from "@/components/ConfidenceBadge";
 import { DemoDataBadge } from "@/components/DemoDataBadge";
-import { StatusBadge } from "@/components/StatusBadge";
+import { StatusTile } from "@/components/StatusBadge";
+import { DepthGauge } from "@/components/DepthGauge";
 import { FollowUpFlow } from "@/components/FollowUpFlow";
 import { AccuracyControls, CommunitySignals } from "@/components/ValidationControls";
 import { ExternalMapLinks } from "@/components/ExternalMapLinks";
 import { conciseLocationLabel, wasShortened } from "@/lib/formatLocation";
+import { getCertainty } from "@/lib/certainty";
 import { getPageableReports, shouldShowPager, wrapIndex } from "@/lib/nearbyPager";
 import { deriveStatus } from "@/lib/status";
 import { formatRadius } from "@/lib/config/freshness";
@@ -15,7 +17,7 @@ import { getFloodDepthOption } from "@/lib/types";
 import { formatPhTime, formatRelativeTime } from "@/lib/time";
 import { STATUS_COPY } from "@/lib/status";
 import type { FloodReport, NearbySearchResult } from "@/lib/types";
-import { ChevronLeft, ChevronRight, MapPinned } from "lucide-react";
+import { ChevronLeft, ChevronRight, Map as MapIcon, MapPinned } from "lucide-react";
 import { useState } from "react";
 
 /**
@@ -41,6 +43,7 @@ export function ResultCard({
   onReportUpdated,
   radiusMeters,
   distanceFromDevice = null,
+  onReportHere,
 }: {
   result: NearbySearchResult;
   locationLabel: string;
@@ -50,6 +53,8 @@ export function ResultCard({
   radiusMeters: number;
   /** Distance from the user, when they've shared their location. */
   distanceFromDevice?: number | null;
+  /** Opens the report form pinned to this place; offered when nothing is reported. */
+  onReportHere?: () => void;
 }) {
   const { confidence, nearbyReports } = result;
 
@@ -106,31 +111,40 @@ export function ResultCard({
     ? conciseLocationLabel(topReport, topReport.locationName)
     : conciseLocationLabel({}, locationLabel);
 
-  const isStale = status === "UNKNOWN_STALE";
+  /**
+   * How far to trust the report on screen. Drives the hatched fill on the
+   * tile and gauge, and how loud the depth is allowed to be.
+   */
+  const certainty = getCertainty(topReport);
 
   /**
    * The depth gets hero treatment only when it describes conditions we
    * believe are CURRENT. "Baywang" set in 48px is a strong claim; making
-   * it that loud on a six-hour-old report would lend stale data the same
+   * it that loud on a five-hour-old report would lend old data the same
    * authority as fresh data, which is exactly the confusion spec section
-   * 35 warns against. Stale reports still show the depth — just quietly,
-   * with the badge carrying the "this is old" signal.
+   * 35 warns against. Old reports still show the depth, smaller, with
+   * the gauge hatched and a line saying why.
    */
-  const heroDepth = Boolean(depth && depth.code !== "WALANG_BAHA" && !isStale);
+  const showsDepth = Boolean(depth && depth.code !== "WALANG_BAHA");
+  const title = showsDepth ? depth!.label : copy.headline;
+  const titleClass =
+    showsDepth && certainty === "current"
+      ? "text-3xl font-bold tracking-tight text-(--color-ink) sm:text-5xl"
+      : showsDepth && certainty === "aging"
+        ? "text-3xl font-bold tracking-tight text-(--color-ink)"
+        : certainty === "expired"
+          ? "text-2xl font-semibold tracking-tight text-(--color-ink-muted)"
+          : "text-2xl font-bold tracking-tight text-(--color-ink) sm:text-3xl";
 
-  /**
-   * With no report, the status badge already says "No Recent Report" —
-   * repeating it as a headline was pure duplication. The heading stays in
-   * the DOM for document structure, just visually hidden.
-   */
-  const headingIsVisual = Boolean(topReport);
+  /** "Hindi Madaanan" is both the status and the depth: say it once. */
+  const showStatusLabel = title.toLowerCase() !== copy.headline.toLowerCase();
 
   return (
     <section
       aria-live="polite"
-      className="w-full rounded-2xl border border-(--color-border) bg-(--color-surface) p-6 sm:p-8"
+      className="w-full rounded-2xl border border-(--color-border) bg-(--color-surface) p-5 sm:p-8"
     >
-      {/* ---- Tier 2 (top): where, so the answer below has a subject ---- */}
+      {/* ---- Where, so the answer below has a subject ---- */}
       <div className="flex items-start justify-between gap-3">
         <p className="flex items-start gap-1.5 text-sm text-(--color-ink-muted)">
           <MapPinned className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
@@ -158,34 +172,27 @@ export function ResultCard({
         {topReport?.isDemoData && <DemoDataBadge />}
       </div>
 
-      {/* ---- Tier 1: the answer ---- */}
-      <div className="mt-4">
-        <StatusBadge status={status} />
+      {/* ---- The answer: one mark, one heading ---- */}
+      <div className="mt-5 flex items-center gap-3">
+        <StatusTile status={status} certainty={certainty} />
+        <h2 className={titleClass}>{title}</h2>
       </div>
 
-      <h2
-        className={
-          !headingIsVisual
-            ? "sr-only"
-            : heroDepth
-              ? "mt-3 text-4xl font-bold tracking-tight text-(--color-ink) sm:text-5xl"
-              : isStale && depth
-                ? "mt-3 text-xl font-semibold text-(--color-ink-muted)"
-                : "mt-3 text-2xl font-bold tracking-tight text-(--color-ink)"
-        }
-      >
-        {depth && depth.code !== "WALANG_BAHA" ? depth.label : copy.headline}
-      </h2>
-
       {topReport && (
-        <p className="mt-2 text-base font-medium text-(--color-ink)">
+        <p className="mt-3 text-sm text-(--color-ink)">
+          {showStatusLabel && (
+            <>
+              <span className="font-semibold">{copy.headline}</span>
+              {" · "}
+            </>
+          )}
           Reported {formatRelativeTime(topReport.reportedAt)}
           {/* Absolute time as real text for assistive tech — a title
               attribute is not reliably announced and is unreachable by
               keyboard. Visually hidden to keep the glance-read clean. */}
           <span className="sr-only"> ({formatPhTime(topReport.reportedAt)})</span>
           {topReport.lastConfirmedAt && (
-            <span className="font-normal text-(--color-ink-muted)">
+            <span className="text-(--color-ink-muted)">
               {" · kumpirmado "}
               {formatRelativeTime(topReport.lastConfirmedAt)}
             </span>
@@ -193,9 +200,22 @@ export function ResultCard({
         </p>
       )}
 
-      {/* ---- Tier 2: trust signals, on one line instead of three ---- */}
+      <DepthGauge
+        code={topReport ? topReport.floodDepth : null}
+        certainty={certainty}
+        className="mt-4"
+      />
+
+      {certainty === "aging" && (
+        <p className="mt-3 flex items-start gap-2 text-sm text-(--color-ink-muted)">
+          <span className="mbb-hatch mt-0.5 h-4 w-4 shrink-0 rounded-sm" aria-hidden="true" />
+          Mahigit 3 oras na ang report na ito. Maaaring nagbago na ang kondisyon.
+        </p>
+      )}
+
+      {/* ---- How much to trust it, on one line ---- */}
       {(confidence.level !== "NONE" || otherReportsCount > 0) && (
-        <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+        <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
           <ConfidenceBadge confidence={confidence} />
           {/* No leading separator: at phone widths this wraps to its own
               line, and a stranded "·" reads as a typo. The flex gap does
@@ -208,15 +228,21 @@ export function ResultCard({
         </div>
       )}
 
+      {topReport && (
+        <div className="mt-1">
+          <CommunitySignals report={topReport} />
+        </div>
+      )}
+
       {showPager && (
         <nav
           aria-label="Iba pang report sa lugar na ito"
-          className="mt-4 flex items-center justify-between gap-2 rounded-xl border border-(--color-border) bg-(--color-paper) p-2"
+          className="mt-4 flex items-center justify-between gap-2 rounded-xl border border-(--color-border) bg-(--color-paper) p-1.5"
         >
           <button
             type="button"
             onClick={() => setIndex(wrapIndex(safeIndex - 1, pageable.length))}
-            className="inline-flex min-h-11 items-center gap-1 rounded-full px-3 py-2 text-xs font-semibold text-(--color-ink) hover:bg-(--color-surface) focus-visible:outline-3 focus-visible:outline-(--color-brand)"
+            className="inline-flex min-h-11 items-center gap-1 rounded-lg px-3 py-2 text-sm font-semibold text-(--color-ink) hover:bg-(--color-surface)"
           >
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             Nauna
@@ -228,7 +254,7 @@ export function ResultCard({
             counter is the only thing that tells a non-visual user the tap
             did anything at all.
           */}
-          <p aria-live="polite" className="text-xs font-medium text-(--color-ink-muted)">
+          <p aria-live="polite" className="text-sm text-(--color-ink-muted)">
             Report {safeIndex + 1} sa {pageable.length}
             <span className="sr-only">
               {" "}
@@ -239,7 +265,7 @@ export function ResultCard({
           <button
             type="button"
             onClick={() => setIndex(wrapIndex(safeIndex + 1, pageable.length))}
-            className="inline-flex min-h-11 items-center gap-1 rounded-full px-3 py-2 text-xs font-semibold text-(--color-ink) hover:bg-(--color-surface) focus-visible:outline-3 focus-visible:outline-(--color-brand)"
+            className="inline-flex min-h-11 items-center gap-1 rounded-lg px-3 py-2 text-sm font-semibold text-(--color-ink) hover:bg-(--color-surface)"
           >
             Susunod
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -247,44 +273,57 @@ export function ResultCard({
         </nav>
       )}
 
-      {topReport && <CommunitySignals report={topReport} />}
-
-      {/* ---- Tier 3: the explanation, deliberately quieter ---- */}
-      <div className="mt-4 space-y-1 border-l-2 border-(--color-border) pl-3">
-        {depth && <p className="text-sm text-(--color-ink-muted)">{depth.description}</p>}
-        <p className="text-sm text-(--color-ink-muted)">{copy.sub}</p>
+      {/* ---- The explanation: plain text, no rule beside it ---- */}
+      <div className="mt-4 space-y-1 text-sm text-(--color-ink-muted)">
+        {depth && <p>{depth.description}</p>}
+        <p>{copy.sub}</p>
       </div>
 
-      {/* ---- Tier 3: act on it ---- */}
-      <div className="mt-6 flex flex-wrap items-center gap-2">
+      {/* ---- Act on it ---- */}
+      <div className="mt-6 flex flex-col gap-2 sm:flex-row">
         <button
           type="button"
           onClick={onViewOnMap}
-          className="inline-flex items-center rounded-full border border-(--color-border-strong) bg-(--color-paper) px-5 py-2.5 text-sm font-semibold text-(--color-ink) transition-colors hover:bg-(--color-surface) focus-visible:outline-3 focus-visible:outline-(--color-brand)"
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-(--color-brand) bg-(--color-surface) px-5 py-2.5 text-sm font-semibold text-(--color-brand) transition-colors hover:bg-(--color-paper)"
         >
+          <MapIcon className="h-4 w-4" aria-hidden="true" />
           View on Map
         </button>
-        {topReport && (
+        {/* With nothing reported, the most useful next step is to be the
+            first report, here, without searching the place again. */}
+        {!topReport && onReportHere && (
+          <button
+            type="button"
+            onClick={onReportHere}
+            className="inline-flex min-h-11 items-center justify-center rounded-full bg-(--color-brand) px-5 py-2.5 text-sm font-semibold text-(--color-brand-ink) transition-colors hover:bg-(--color-brand-hover)"
+          >
+            Mag-report dito
+          </button>
+        )}
+      </div>
+      {topReport && (
+        <div className="mt-4">
+          <p className="mb-2 text-sm text-(--color-ink-muted)">
+            Buksan sa ibang app
+          </p>
           <ExternalMapLinks
             latitude={topReport.latitude}
             longitude={topReport.longitude}
             label={topReport.locationName}
             inline
           />
-        )}
-      </div>
+        </div>
+      )}
 
-      {/* ---- Tier 4: contribute, clearly separated from reading ---- */}
+      {/* ---- Contribute, clearly separated from reading ---- */}
       {topReport && (
-        <div className="mt-6 border-t border-(--color-border) pt-4">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-(--color-ink-faint)">
-            Tulungan ang susunod
-          </p>
+        <div className="mt-6 border-t border-(--color-border) pt-5">
+          <h3 className="mb-3 text-base font-semibold text-(--color-ink)">Tulungan ang susunod</h3>
           <FollowUpFlow report={topReport} onUpdated={onReportUpdated} />
           {/* Accuracy stays a separate question: "this report is wrong"
               and "conditions have changed" are different claims, and only
               the former should flag a report for moderation. */}
-          <div className="mt-3 border-t border-(--color-border) pt-3">
+          <div className="mt-4">
             <AccuracyControls report={topReport} onVoted={onReportUpdated} />
           </div>
         </div>

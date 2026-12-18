@@ -2,7 +2,8 @@
 
 import { FollowUpFlow } from "@/components/FollowUpFlow";
 import { AccuracyControls } from "@/components/ValidationControls";
-import { DEPTH_MAP_COLOR, DISPUTED_MAP_COLOR, MAP_LEGEND, isDisputed } from "@/lib/mapColors";
+import { getCertainty } from "@/lib/certainty";
+import { DEPTH_MAP_COLOR, DISPUTED_MAP_COLOR, MAP_LEGEND, isDisputed, markerBackground } from "@/lib/mapColors";
 import { formatRelativeTime } from "@/lib/time";
 import { getFloodDepthOption, type FloodReport } from "@/lib/types";
 import { OPEN_WEATHER_RAINFALL } from "@/lib/weatherLayers";
@@ -219,7 +220,9 @@ export function MapView({
         const size = isFocused ? 22 : 16;
         const icon = L.divIcon({
           className: "",
-          html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:${color};border:2px solid white;box-shadow:0 1px 3px rgba(0,0,0,0.4);"></div>`,
+          // Old reports keep their colour, hatched over, like the gauge on
+          // the result card: a past reading, not the road right now.
+          html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:${markerBackground(color, getCertainty(report) !== "current")};border:2px solid white;box-shadow:0 1px 3px rgba(0,0,0,0.4);"></div>`,
           iconSize: [size, size],
           iconAnchor: [size / 2, size / 2],
         });
@@ -418,13 +421,16 @@ export function MapView({
         {MAP_LEGEND.map((item) => (
           <li key={item.label} className="flex items-center gap-1.5">
             <span
-              className="inline-block h-2.5 w-2.5 rounded-full"
+              className={`inline-block h-3 w-3 rounded-full ${item.hatched ? "mbb-hatch-over" : ""}`}
               style={{ backgroundColor: item.color }}
               aria-hidden="true"
             />
             {item.label}
           </li>
         ))}
+        <li className="mt-1 w-full text-(--color-ink-muted)">
+          Walang pin: walang report pa. Hindi ito nangangahulugan na walang baha.
+        </li>
       </ul>
     </div>
   );
