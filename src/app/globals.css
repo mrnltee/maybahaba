@@ -12,24 +12,43 @@
   --color-paper: #fbfaf7;
   --color-ink: #14181b;
   --color-ink-muted: #4b5359;
-  --color-ink-faint: #767f85;
+  /* Darkened from #767f85: that failed WCAG 1.4.3 at 3.91:1 on paper. */
+  --color-ink-faint: #6c7479;
+  /* Decorative dividers only — exempt from 1.4.11 non-text contrast. */
   --color-border: #dcd7cd;
+  /* Boundaries of interactive controls (inputs, buttons, pills) must hit
+     3:1 per WCAG 1.4.11. The soft border above measures 1.4:1. */
+  --color-border-strong: #94918a;
   --color-surface: #ffffff;
 
   /* Brand: overcast-sky blue. Community-run public utility, not corporate. */
-  --color-brand: #0f5c73;
+  /* Brand navy. #1E3A8A, not the brighter #3B82F6 from the palette:
+     the bright blue is 3.68:1 on white, which fails WCAG AA for text
+     (4.5:1) and for white-on-brand buttons. Navy is 10.36:1. */
+  --color-brand: #1E3A8A;
   --color-brand-ink: #ffffff;
-  --color-brand-hover: #0c4a5d;
+  --color-brand-hover: #16306e;
+  /* Bright blue is an ACCENT only — logo water, decorative fills.
+     Never text, never a button background with text on it. */
+  --color-brand-accent: #3B82F6;
 
   /* Status colors — always paired with text/icon, never used alone. */
   --color-safe: #1a7a4c;
   --color-safe-bg: #eaf6ef;
-  --color-warn: #a5610a;
+  /* Nudged from #a5610a: 4.37:1 on warn-bg, just under the 4.5 floor. */
+  --color-warn: #a05e0a;
   --color-warn-bg: #fdf1e2;
   --color-danger: #b3261e;
   --color-danger-bg: #fbeae9;
   --color-neutral-status: #55606a;
   --color-neutral-status-bg: #eef0f1;
+
+  /* Hatching means "we don't know the current condition": no report, or
+     one too old to trust. It is the standard chart convention for missing
+     data, and it keeps "nobody reported" visibly different from "someone
+     reported no flood" (solid, empty). Always paired with words. */
+  --color-hatch-bg: #f1f2f2;
+  --color-hatch-line: #a3a9ae;
 
   --radius-md: 0.625rem;
   --radius-lg: 1rem;
@@ -41,6 +60,7 @@
   --color-ink-muted: var(--color-ink-muted);
   --color-ink-faint: var(--color-ink-faint);
   --color-border: var(--color-border);
+  --color-border-strong: var(--color-border-strong);
   --color-surface: var(--color-surface);
   --color-brand: var(--color-brand);
   --color-brand-ink: var(--color-brand-ink);
@@ -53,6 +73,8 @@
   --color-danger-bg: var(--color-danger-bg);
   --color-neutral-status: var(--color-neutral-status);
   --color-neutral-status-bg: var(--color-neutral-status-bg);
+  --color-hatch-bg: var(--color-hatch-bg);
+  --color-hatch-line: var(--color-hatch-line);
   /*
    * System font stack — deliberately not next/font/google. That loader
    * needs a build-time network fetch to fonts.googleapis.com, which fails
@@ -78,11 +100,12 @@ body {
   border-color: var(--color-border);
 }
 
-/* Visible focus state everywhere (spec section 28) — never suppressed. */
+/* Visible focus state everywhere (spec section 28) — never suppressed.
+   No border-radius here: the outline follows each element's own radius,
+   and forcing 4px squared off every rounded field and button on focus. */
 :focus-visible {
   outline: 3px solid var(--color-brand);
   outline-offset: 2px;
-  border-radius: 4px;
 }
 
 .skip-link {
@@ -105,10 +128,68 @@ body {
   z-index: 0;
 }
 
+/* No data: grey diagonal lines on a pale ground. */
+.mbb-hatch {
+  background-color: var(--color-hatch-bg);
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--color-hatch-line) 0 1.5px,
+    transparent 1.5px 6px
+  );
+}
+
+/* Old data: the same lines laid over a depth colour, so the reading is
+   still visible but no longer solid. Set the colour with background-color. */
+.mbb-hatch-over {
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgb(255 255 255 / 0.65) 0 2px,
+    transparent 2px 6px
+  );
+}
+
 @keyframes pulse-soft {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.55; }
 }
 .animate-pulse-soft {
   animation: pulse-soft 1.6s ease-in-out infinite;
+}
+
+/*
+ * Vertical flood-depth slider.
+ *
+ * `writing-mode: vertical-lr` + `direction: rtl` is the modern way to get
+ * a real vertical range input: the element stays a genuine
+ * <input type="range">, so keyboard, screen readers and touch behave
+ * natively. The older trick — rotating a horizontal input — breaks hit
+ * areas and confuses assistive tech about which end is the minimum.
+ *
+ * rtl puts the minimum at the BOTTOM, so dragging up raises the water,
+ * which is the whole point of the interaction.
+ */
+.mbb-depth-slider {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  /* 24px keeps the thumb inside WCAG 2.5.8's target size even though the
+     track itself is narrow. */
+  min-width: 24px;
+}
+
+.mbb-depth-slider::-webkit-slider-thumb {
+  width: 22px;
+  height: 22px;
+}
+
+.mbb-depth-slider::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mbb-scene-animated {
+    transition:
+      y 220ms ease-out,
+      height 220ms ease-out;
+  }
 }
