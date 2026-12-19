@@ -501,6 +501,12 @@ Worker's **Settings → Builds**:
 The runtime secrets from step 2 stay under **Settings → Variables and
 Secrets**. Each build's log is on the Worker's **Deployments** tab.
 
+Pull requests and other branches get a test build, set on the **Previews
+Base** tab of the same section: the same build command, then
+`npx wrangler preview`. Test builds have no Supabase build variables on
+purpose, so they run on the labelled demo data and can't write test
+reports into the real database.
+
 To build and deploy by hand from your own machine instead:
 
 ```bash
