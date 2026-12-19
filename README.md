@@ -503,17 +503,11 @@ Secrets**. A finished deploy's log opens from its **Build** link on the
 Worker's **Deployments** tab. A failed build isn't listed there: open its
 log from the Cloudflare check on the pull request or commit.
 
-Pull requests and other branches get a test build, set on the **Previews
-Base** tab of the same section. Its preview command does both steps:
-
-```bash
-npx opennextjs-cloudflare build && npx wrangler preview
-```
-
-The build runs inside the preview command because the tab's own build
-command came through empty when this was set up. Test builds have no
-Supabase build variables on purpose, so they run on the labelled demo
-data and can't write test reports into the real database.
+Test builds for pull requests and other branches are switched off: the
+**Builds for Preview branches** switch on the **Previews Base** tab of the
+same section. When they were tried, the commands saved on that tab never
+reached the builds, so every test build failed. Pull requests are still
+checked by GitHub Actions: type check, tests, lint and a full build.
 
 To build and deploy by hand from your own machine instead:
 
