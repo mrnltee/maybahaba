@@ -121,30 +121,31 @@ gitignored — your keys will not be committed.
 
 ## 7. Deploy to Cloudflare
 
+Deploys are automatic. The `maybahaba` Worker is connected to this
+repository with Cloudflare Workers Builds, so every merge to `main` builds
+and deploys it. The settings are in README → Deployment, step 4.
+
+To run the real Worker runtime locally before you merge:
+
 ```bash
 cp .dev.vars.example .dev.vars   # then fill in the same values as .env.local
 npm run preview                   # runs the real Worker runtime locally
 ```
 
-If preview looks right:
+The server-side secrets are uploaded once, and the live Worker already has
+them. To change one:
 
 ```bash
 npx wrangler login
-npm run deploy
-```
-
-Then upload the secrets — the deployed Worker does **not** read
-`.env.local`:
-
-```bash
-npx wrangler secret put NEXT_PUBLIC_SUPABASE_URL
-npx wrangler secret put NEXT_PUBLIC_SUPABASE_ANON_KEY
-npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY
+npx wrangler secret put SUPABASE_SECRET_KEY
 npx wrangler secret put ADMIN_PASSCODE
 npx wrangler secret put ABUSE_HASH_SALT
+npx wrangler secret put OPENWEATHER_API_KEY   # optional: the rainfall overlay
 ```
 
-Redeploy once more so the Worker picks them up: `npm run deploy`.
+Don't `wrangler secret put` the two `NEXT_PUBLIC_*` values: they're built
+into the JavaScript, so a Worker secret has no effect on them. They're
+build variables in Workers Builds (README → Deployment, step 3).
 
 ---
 
@@ -156,6 +157,6 @@ This trips people up. They are **not** shared:
 |---|---|
 | `npm run dev` | `.env.local` |
 | `npm run preview` | `.dev.vars` |
-| deployed Worker | `wrangler secret put` |
+| deployed Worker | `wrangler secret put` for the secrets; Workers Builds build variables for `NEXT_PUBLIC_*` |
 
 Keep all three in sync.

@@ -499,7 +499,15 @@ Worker's **Settings → Builds**:
   `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (see step 3)
 
 The runtime secrets from step 2 stay under **Settings → Variables and
-Secrets**. Each build's log is on the Worker's **Deployments** tab.
+Secrets**. A finished deploy's log opens from its **Build** link on the
+Worker's **Deployments** tab. A failed build isn't listed there: open its
+log from the Cloudflare check on the pull request or commit.
+
+Test builds for pull requests and other branches are switched off: the
+**Builds for Preview branches** switch on the **Previews Base** tab of the
+same section. When they were tried, the commands saved on that tab never
+reached the builds, so every test build failed. Pull requests are still
+checked by GitHub Actions: type check, tests, lint and a full build.
 
 To build and deploy by hand from your own machine instead:
 
